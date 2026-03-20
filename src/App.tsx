@@ -41,17 +41,93 @@ const Navbar = () => (
   </nav>
 );
 
-const WhatsAppModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
+const countryCodes = [
+  { code: '+52', name: 'México', flag: '🇲🇽' },
+  { code: '+1', name: 'USA', flag: '🇺🇸' },
+  { code: '+57', name: 'Colombia', flag: '🇨🇴' },
+  { code: '+54', name: 'Argentina', flag: '🇦🇷' },
+  { code: '+56', name: 'Chile', flag: '🇨🇱' },
+  { code: '+51', name: 'Perú', flag: '🇵🇪' },
+  { code: '+593', name: 'Ecuador', flag: '🇪🇨' },
+  { code: '+502', name: 'Guatemala', flag: '🇬🇹' },
+  { code: '+506', name: 'Costa Rica', flag: '🇨🇷' },
+  { code: '+507', name: 'Panamá', flag: '🇵🇦' },
+  { code: '+1', name: 'Canadá', flag: '🇨🇦' },
+  { code: '+34', name: 'España', flag: '🇪🇸' },
+  { code: '+44', name: 'Reino Unido', flag: '🇬🇧' },
+  { code: '+33', name: 'Francia', flag: '🇫🇷' },
+  { code: '+49', name: 'Alemania', flag: '🇩🇪' },
+  { code: '+39', name: 'Italia', flag: '🇮🇹' },
+];
+
+const ThankYouPage = () => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      window.location.href = 'https://wa.me/5212296498843';
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <div className="fixed inset-0 z-[200] bg-white flex flex-col items-center justify-center p-4 text-center">
+      <motion.div
+        initial={{ scale: 0.8, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        className="max-w-md"
+      >
+        <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+          <CheckCircle2 size={48} className="text-green-500" />
+        </div>
+        <h2 className="text-3xl font-display font-bold text-gray-900 mb-4">¡Gracias por tu confianza!</h2>
+        <p className="text-gray-600 mb-8">Estamos procesando tu solicitud. En unos segundos serás redirigido a WhatsApp para hablar con un técnico.</p>
+        <div className="flex items-center justify-center gap-2 text-primary font-bold">
+          <div className="w-2 h-2 bg-primary rounded-full animate-bounce" />
+          <div className="w-2 h-2 bg-primary rounded-full animate-bounce [animation-delay:0.2s]" />
+          <div className="w-2 h-2 bg-primary rounded-full animate-bounce [animation-delay:0.4s]" />
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
+const WhatsAppModal = ({ isOpen, onClose, utmParams, onSuccess }: { 
+  isOpen: boolean; 
+  onClose: () => void; 
+  utmParams: any;
+  onSuccess: () => void;
+}) => {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [countryCode, setCountryCode] = useState('+52');
   const [problem, setProblem] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const message = `¡Hola! Soy ${name}. Mi WhatsApp es ${phone}. Necesito ayuda con mi aire acondicionado. El problema es: ${problem}`;
-    const encodedMessage = encodeURIComponent(message);
-    window.open(`https://wa.me/521234567890?text=${encodedMessage}`, '_blank');
-    onClose();
+    setIsSubmitting(true);
+
+    const fullPhone = `${countryCode}${phone}`;
+    const formData = {
+      name,
+      phone: fullPhone,
+      problem,
+      ...utmParams,
+      url_origin: window.location.href,
+      timestamp: new Date().toISOString(),
+    };
+
+    try {
+      await fetch('https://hook.us2.make.com/9xs9vs1mes6v977k5iyqa4ehxl8qcb32', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+    } catch (error) {
+      console.error('Webhook error:', error);
+    }
+
+    setIsSubmitting(false);
+    onSuccess();
   };
 
   return (
@@ -96,14 +172,27 @@ const WhatsAppModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => vo
 
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Número de WhatsApp</label>
-                  <input 
-                    required
-                    type="tel" 
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
-                    placeholder="Ej. 55 1234 5678"
-                  />
+                  <div className="flex gap-2">
+                    <select 
+                      value={countryCode}
+                      onChange={(e) => setCountryCode(e.target.value)}
+                      className="w-32 px-3 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white text-sm"
+                    >
+                      {countryCodes.map((c, idx) => (
+                        <option key={`${c.code}-${idx}`} value={c.code}>
+                          {c.flag} {c.code}
+                        </option>
+                      ))}
+                    </select>
+                    <input 
+                      required
+                      type="tel" 
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      className="flex-1 px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
+                      placeholder="Ej. 55 1234 5678"
+                    />
+                  </div>
                 </div>
                 
                 <div>
@@ -132,10 +221,17 @@ const WhatsAppModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => vo
 
                 <button 
                   type="submit"
-                  className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-green-200 transition-all active:scale-95"
+                  disabled={isSubmitting}
+                  className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-green-200 transition-all active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
                 >
-                  <MessageSquare size={20} />
-                  ENVIAR A WHATSAPP
+                  {isSubmitting ? (
+                    <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  ) : (
+                    <>
+                      <MessageSquare size={20} />
+                      ENVIAR A WHATSAPP
+                    </>
+                  )}
                 </button>
               </form>
             </div>
@@ -235,7 +331,7 @@ const Authority = () => (
         <div>
           <h2 className="text-3xl md:text-4xl font-display font-bold text-gray-900 mb-6">Soluciones Técnicas con Calidad Garantizada.</h2>
           <p className="text-lg text-gray-600 mb-8 leading-relaxed">
-            En EGLS Solutions no improvisamos. Utilizamos herramientas de precisión y refacciones de marcas líderes como <span className="font-bold text-gray-900">Volteck, Foset y Truper</span> para asegurar que tu equipo quede como nuevo.
+            En EGLS Solutions no improvisamos. Utilizamos herramientas de precisión y refacciones de la más alta calidad para asegurar que tu equipo quede como nuevo y funcione con el máximo rendimiento.
           </p>
           
           <div className="space-y-6">
@@ -282,6 +378,41 @@ const Authority = () => (
     </div>
   </section>
 );
+
+const Brands = () => {
+  const brands = [
+    { name: "Carrier", logo: "https://images.carriercms.com/image/upload/h_150,q_100,f_auto/v1573562016/common/logos/carrier-corp-logo.png" },
+    { name: "York", logo: "https://dhgf5mcbrms62.cloudfront.net/120814764/header-fcHJMd/CUWM2kn-600x600.webp" },
+    { name: "Mirage", logo: "https://mirage.mx/wp-content/uploads/job-manager-uploads/company_logo/2020/10/Mirage-Logo.png" },
+    { name: "Trane", logo: "https://trane-mexico.com/img/logo-trane.svg" },
+    { name: "Honeywell", logo: "https://www.honeywell.com/content/dam/honeywellbt/en/images/logos/HON%20logo_200x37%202.png" },
+    { name: "Samsung", logo: "https://static.vecteezy.com/system/resources/previews/014/018/566/non_2x/samsung-logo-on-transparent-background-free-vector.jpg" },
+    { name: "Emerson", logo: "https://mma.prnewswire.com/media/2316737/Emerson_Logo_1.jpg?p=twitter" },
+    { name: "Copeland", logo: "https://cdn.cookielaw.org/logos/c4981cf5-edee-4b74-8842-608d0ceffa0b/0190e511-7dd5-7067-81e6-ed1a0a982cc2/6cd867d2-73ec-4fba-acaf-4829c37f698a/Copeland_Large_Logo_RGB_Blue.png" }
+  ];
+  return (
+    <section className="py-16 bg-gray-50 border-y border-gray-100">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-12">
+          <h3 className="text-2xl font-display font-bold text-gray-900">Trabajamos con todas las marcas líderes</h3>
+          <p className="text-gray-500 mt-2">Expertos en mantenimiento y reparación multimarca</p>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-12 items-center justify-items-center">
+          {brands.map((brand) => (
+            <div key={brand.name} className="w-full max-w-[160px] flex items-center justify-center grayscale hover:grayscale-0 transition-all duration-500 opacity-60 hover:opacity-100 hover:scale-110">
+              <img 
+                src={brand.logo} 
+                alt={`Logo de ${brand.name}`} 
+                className="max-h-12 w-auto object-contain"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
 
 const Process = () => (
   <section id="proceso" className="py-20 bg-blue-900 text-white overflow-hidden relative">
@@ -409,6 +540,25 @@ const FloatingWhatsApp = ({ onOpenModal }: { onOpenModal: () => void }) => (
 
 export default function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isThankYou, setIsThankYou] = useState(false);
+  const [utmParams, setUtmParams] = useState({
+    utm_source: '',
+    utm_medium: '',
+    utm_campaign: '',
+    utm_term: '',
+    utm_content: ''
+  });
+
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    setUtmParams({
+      utm_source: urlParams.get('utm_source') || '',
+      utm_medium: urlParams.get('utm_medium') || '',
+      utm_campaign: urlParams.get('utm_campaign') || '',
+      utm_term: urlParams.get('utm_term') || '',
+      utm_content: urlParams.get('utm_content') || ''
+    });
+  }, []);
 
   return (
     <div className="min-h-screen bg-white font-sans text-gray-900">
@@ -418,6 +568,7 @@ export default function App() {
         <Hero onOpenModal={() => setIsModalOpen(true)} />
         <PainPoints />
         <Authority />
+        <Brands />
         <Process />
         <Success />
       </main>
@@ -427,7 +578,14 @@ export default function App() {
       <WhatsAppModal 
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 
+        utmParams={utmParams}
+        onSuccess={() => {
+          setIsModalOpen(false);
+          setIsThankYou(true);
+        }}
       />
+      
+      {isThankYou && <ThankYouPage />}
       
       <FloatingWhatsApp onOpenModal={() => setIsModalOpen(true)} />
     </div>
